@@ -55,13 +55,19 @@
   const bez = (p, t) => [0, 1].map(k => (1 - t) ** 3 * p[0][k] + 3 * (1 - t) ** 2 * t * p[1][k] + 3 * (1 - t) * t ** 2 * p[2][k] + t ** 3 * p[3][k]);
   const ROADS = [[[-50, 380], [500, 560], [900, 300], [1450, 520]], [[300, 1450], [420, 900], [980, 1000], [1100, -50]]];
   const RAIL = [[-60, 900], [420, 780], [900, 960], [1460, 720]];   // 家のすぐ下を横切る線路
-  const BUS_STOPS = [[0, .22, 1], [0, .58, -1], [0, .86, 1], [1, .35, -1], [1, .7, 1]];   // [道, 位置(0〜1), 道のどちら側か]
+  const BUS_PT = [846, 706];   // 道沿いのバス停（立てて置く）
+  const BUS_STOP = `<svg width="40" height="92" viewBox="0 0 40 92" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round">
+    <ellipse cx="20" cy="88" rx="16" ry="4" fill="#0002" stroke="none"/><rect x="11" y="80" width="18" height="8" rx="2" fill="#6b7280"/>
+    <rect x="18" y="30" width="4" height="52" fill="#9aa3ad"/><rect x="8" y="38" width="24" height="30" rx="2" fill="#fff"/>
+    <path d="M13 45h14M13 50h14M13 55h14M13 60h14" stroke="#9aa3ad" stroke-width="2"/>
+    <circle cx="20" cy="18" r="16" fill="#ef6f50"/><rect x="5" y="13" width="30" height="10" fill="#fff" stroke="none"/>
+    <text x="20" y="21.5" text-anchor="middle" font-size="9" font-weight="800" fill="${INK}" stroke="none" font-family="sans-serif">BUS</text></svg>`;
 
   function drawDeco() {
     let s = 1234567;
     const R = () => (s = (s * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * R();
     const d = p => `M${p[0]} C${p[1]} ${p[2]} ${p[3]}`;
-    const near = (x, y) => [...ROADS, RAIL].some(p => Array.from({ length: 41 }, (_, i) => bez(p, i / 40)).some(([px, py]) => Math.hypot(x - px, y - py) < 60));
+    const near = (x, y) => Math.hypot(x - BUS_PT[0], y - BUS_PT[1]) < 50 || [...ROADS, RAIL].some(p => Array.from({ length: 41 }, (_, i) => bez(p, i / 40)).some(([px, py]) => Math.hypot(x - px, y - py) < 60));
     let g = '';
     for (let i = 0; i < 14; i++) g += `<ellipse cx="${rr(0, 1400)}" cy="${rr(0, 1400)}" rx="${rr(60, 160)}" ry="${rr(40, 110)}" fill="#7fd45a" opacity=".7"/>`;
     ROADS.forEach(p => g += `<path d="${d(p)}" fill="none" stroke="#d9b56f" stroke-width="46" stroke-linecap="round"/><path d="${d(p)}" fill="none" stroke="#f6dfa4" stroke-width="36" stroke-linecap="round"/>`);
@@ -81,14 +87,6 @@
         <circle cx="-10" cy="0" r="18" fill="#2e9e44"/><circle cx="10" cy="-4" r="20" fill="#2e9e44"/><circle cx="0" cy="-16" r="18" fill="#3bb453"/>
         <circle cx="-4" cy="-20" r="7" fill="#6fd97d"/></g>`;
     }
-    // バス停（道沿いの丸い標識と待合所）
-    BUS_STOPS.forEach(([ri, t, side]) => {
-      const [x, y] = bez(ROADS[ri], t), [x2, y2] = bez(ROADS[ri], t + .01), len = Math.hypot(x2 - x, y2 - y);
-      const bx = x - (y2 - y) / len * 48 * side, by = y + (x2 - x) / len * 48 * side;
-      g += `<g transform="translate(${bx} ${by}) scale(1.4)"><rect x="-26" y="-12" width="30" height="20" rx="4" fill="#fff6dc" stroke="${INK}" stroke-width="3"/>
-        <ellipse cx="14" cy="4" rx="13" ry="7" fill="#0002"/><circle cx="14" cy="-2" r="13" fill="#ff8a3d" stroke="${INK}" stroke-width="3"/>
-        <rect x="8" y="-7" width="12" height="9" rx="2" fill="#fff"/></g>`;
-    });
     for (let i = 0; i < 120; i++) g += `<circle cx="${rr(0, 1400)}" cy="${rr(0, 1400)}" r="${rr(3, 5)}" fill="${['#fff', '#ffd93d', '#ff9ec7'][i % 3]}"/>`;
     $('deco').innerHTML = g;
   }
@@ -292,6 +290,8 @@
   }
 
   stand([C, C], `${HOUSE}<div class="hc">${chara(3)}</div>`);
+    const busStop = () => stand(BUS_PT, `<div class="solid" style="position:absolute;left:-20px;top:-90px;width:40px;height:90px"></div><div style="position:absolute;left:-20px;top:-90px">${BUS_STOP}</div>`);
+  busStop();
 
   async function run() {
     const a = $('addr').value.trim(), s = $('st').value.trim();
@@ -301,6 +301,7 @@
     $('hero').classList.add('busy'); say('しらべてくるね！');
     $('fx').innerHTML = ''; $('hud').innerHTML = ''; $('list').innerHTML = ''; $('result').className = 'result';
     stand([C, C], `<div class="solid" style="position:absolute;left:-38px;top:-70px;width:76px;height:70px"></div>${HOUSE}<div class="hc">${chara(3)}</div>`);
+    busStop();
     const land = matchMedia('(orientation:landscape) and (max-height:520px)').matches;   // スマホ横向きは結果カードが上部の帯になる
     const cw = land ? $('hud').clientWidth : $('wrap').clientWidth < 560 ? 210 : 270, ch = land ? 60 : $('wrap').clientWidth < 560 ? 170 : 215;   // 右上の結果カードの場所はラベルも避ける
     $('hud').insertAdjacentHTML('beforeend', `<div class="hp" data-sc="1" style="left:${$('hud').clientWidth - cw}px;top:0"><div class="solid" style="position:absolute;width:${cw}px;height:${ch}px"></div></div>`);

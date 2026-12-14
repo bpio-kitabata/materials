@@ -129,8 +129,8 @@
   .kpi.good { background:color-mix(in oklab, #5be07a 22%, var(--cream)); } .kpi.good > small { color:#1e9e4a; }
   .result .rt { margin:10px 16px 0; font-size:13px; padding:8px 10px; border-radius:12px; background:#0000000d; }
   /* 操作ボタン：アイコン付きのバッジ */
-  .result .acts { display:flex; gap:6px; padding:12px 16px 14px; }
-  .result .copy { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:5px; width:auto; margin:0; padding:4px 10px 4px 4px;
+  .result .acts { display:flex; flex-wrap:wrap; gap:6px; padding:12px 16px 14px; }
+  .result .copy { flex:1 1 0; min-width:max-content; display:inline-flex; align-items:center; justify-content:center; gap:5px; width:auto; margin:0; padding:4px 10px 4px 4px;
                   font-size:12px; font-weight:800; letter-spacing:0; color:var(--ink); text-shadow:none; text-decoration:none; white-space:nowrap;
                   background:linear-gradient(#fff, color-mix(in oklab, var(--c) 18%, #fff)); border:2px solid var(--ink); border-radius:999px;
                   box-shadow:0 2px 0 var(--ink); transition:translate .12s, box-shadow .12s; }

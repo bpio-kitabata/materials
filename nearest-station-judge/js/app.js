@@ -445,7 +445,7 @@
         ${kpi(to && target.route ? '速さの順位' : '近さの順位', rankOf, '位', all.length + 'つの中で', rankOf === 1)}
       </div>` : ''}
       ${route && !target.route ? `<div class="rt">🚃 ${esc(route)}</div>` : ''}
-      <div class="acts"><button class="copy b-copy" onclick="copyResult()"><i>📋</i>結果をコピー</button>${to && target ? `<a href="https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(target.name)}&to=${encodeURIComponent(to)}" target="_blank" rel="noopener" class="copy b-rt"><i>🚃</i>乗換案内<span class="ext">↗</span></a>` : ''}</div>`;
+      <div class="acts"><button class="copy b-copy" onclick="copyResult()"><i>📋</i>コピー</button>${to && target ? `<a href="https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(target.name)}&to=${encodeURIComponent(to)}" target="_blank" rel="noopener" class="copy b-rt"><i>🚃</i>乗換案内<span class="ext">↗</span></a>` : ''}</div>`;
     countUp($('result'));
     $('result').className = 'card result show lv' + lv;
     say(why || RANK[2]);

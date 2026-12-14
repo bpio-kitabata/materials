@@ -1,17 +1,10 @@
 {
   "name": "nearest-station-judge",
-  "version": "1.0.0",
-  "description": "住所と申告された最寄駅（バス停）が本当に最寄りかを判定する Google Apps Script の Web アプリ",
+  "version": "2.0.0",
+  "description": "住所と申告された最寄駅（バス停）が本当に最寄りかを、徒歩ルートで判定する Web アプリ",
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test": "node --test",
-    "build:web": "node tools/build-web.js",
-    "push": "clasp push",
-    "pull": "clasp pull",
-    "open": "clasp open"
-  },
-  "devDependencies": {
-    "@google/clasp": "^2.4.2"
+    "test": "node --test"
   }
 }

@@ -70,7 +70,9 @@
     const r = c.getBoundingClientRect(), h = $('hud').getBoundingClientRect();
     if (r.left < h.left || r.right > h.right || r.top < h.top || r.bottom > h.bottom) c.style.translate = `${wx}px ${wy}px`;   // 地図の外には出ない
     else { wx += dx; wy += dy; }
-    if (dx) c.style.scale = dx < 0 ? '-1 1' : '1 1';
+    const dir = dx ? 'side' : dy < 0 ? 'back' : dy > 0 ? 'front' : c.dataset.dir || 'front';   // 歩く向きに合わせて横向き・後ろ姿・正面
+    if (dir !== (c.dataset.dir || 'front')) { c.dataset.dir = dir; c.innerHTML = chara(3, dir === 'side' ? PIX_SIDE : dir === 'back' ? PIX_BACK : PIX); }
+    c.style.scale = dx < 0 || (!dx && c.style.scale === '-1 1' && dir === 'side') ? '-1 1' : '1 1';
     c.classList.add('walking');
     const fx = r.left + r.width / 2, fy = r.bottom;
     for (const d of $('hud').querySelectorAll('.dot')) {

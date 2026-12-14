@@ -42,9 +42,12 @@
   const PIX = ['...hHhhHh...', '..hhhhhhhh..', '.HhhHhhHhhH.', '.bbbbbbbbbb.', 'bbssssssssbb', 'bsewssssewsb',
                'bseesssseesb', 'bpsssmmssspb', '.bssssssssb.', '..cccccccc..', '.cccwccwccc.', 'scccccccccds',
                '..cccccccd..', '..jjjjjjjj..', '..jjj..jjj..', '.ooo....ooo.'];
-  function chara(px) {
+  const PIX_SIDE = ['...hHhhHh...', '..hhhhhhhhh.', '.HhhHhhHhhH.', '.bbbbbbbbbb.', 'bbbbbssssss.', 'bbbbbsssews.', 'bbbbbsssees.', 'bbbbbsspssm.',
+                    '.bbbbssssss.', '...ccccccc..', '...cccwccc..', '...ccccccs..', '...cccccdd..', '...jjjjjj...', '..jjj..jjj..', '.ooo....ooo.'];   // 右向き
+  const PIX_BACK = PIX.map((r, y) => y >= 4 && y <= 7 ? 'bbbbbbbbbbbb' : y === 10 ? '.cccccccccc.' : r);   // 後ろ姿
+  function chara(px, rows = PIX) {
     let r = '';
-    PIX.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[ch]}"/>`; }));
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[ch]}"/>`; }));
     return `<svg width="${12 * px}" height="${16 * px}" viewBox="0 0 12 16" shape-rendering="crispEdges">${r}</svg>`;
   }
   $('heroChara').innerHTML = chara(4);

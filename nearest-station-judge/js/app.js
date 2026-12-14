@@ -310,13 +310,16 @@
     fast = reduce; speed = lastKey === mode + '|' + a ? .5 : 1; lastKey = mode + '|' + a;
     $('hero').classList.add('busy'); say('しらべてくるね！');
     $('fx').innerHTML = ''; $('hud').innerHTML = ''; $('list').innerHTML = ''; $('result').className = 'card result';
+    const app = document.querySelector('.app'), opening = !app.classList.contains('open'), pf = prefetch();
+    app.classList.add('open');   // 右の列がにゅっと出る。地図の幅が決まってから家とピンを置く
+    if (opening && !reduce) await sleep(520);
     stand([C, C], `<div class="solid" style="position:absolute;left:-38px;top:-70px;width:76px;height:70px"></div>${HOUSE}<div class="hc">${chara(3)}</div>`);
     busStop();
     const land = matchMedia('(orientation:landscape) and (max-height:520px)').matches;   // スマホ横向きは結果カードが上部の帯になる
     $('radar').hidden = false;                       // 待っている間はレーダーが回る
     if (matchMedia('(max-width:760px)').matches) $('wrap').scrollIntoView({ behavior:'smooth', block:'start' });   // スマホは地図までスクロール
     try {
-      const d = await prefetch();
+      const d = await pf;
       let all = d.list.slice(0, 5).map(x => ({ ...x }));
       const key = norm(s);
       let target = all.find(x => norm(x.name) === key);

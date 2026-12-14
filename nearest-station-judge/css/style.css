@@ -48,7 +48,7 @@
     *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
     .cloud, .wipe { display:none; }
   }
-  .app { display:grid; grid-template-columns:300px 1fr 380px; grid-template-rows:100%; grid-template-areas:"side map panel";
+  .app { display:grid; grid-template-columns:300px 1fr 0px; grid-template-rows:100%; transition:grid-template-columns .5s cubic-bezier(.3,1.25,.5,1); grid-template-areas:"side map panel";
          gap:12px 14px; height:100vh; height:100dvh; padding:12px;
          padding:max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .card { background:var(--card); border:3px solid var(--ink); border-radius:22px; box-shadow:5px 5px 0 var(--ink); }
@@ -92,8 +92,17 @@
   /* 右の列：判定結果と候補の比較（地図には重ねない） */
   .panel { grid-area:panel; display:flex; flex-direction:column; gap:12px; min-height:0; overflow:auto; padding:0 4px 6px 0; }
   .panel > * { flex-shrink:0; }
-  .panel .empty { margin:auto 0; padding:18px; text-align:center; font-size:13px; font-weight:800; opacity:.55; border:3px dashed var(--ink); border-radius:22px; }
-  .panel:has(.result.show) .empty { display:none; }
+  /* 右の列は「ジャッジ！」を押したら、にゅっと出てくる（それまでは地図を広く） */
+  .app.open { grid-template-columns:300px 1fr 380px; }
+  .panel { min-width:0; opacity:0; translate:40px 0; visibility:hidden; transition:opacity .35s .15s, translate .5s .1s cubic-bezier(.3,1.4,.5,1), visibility 0s .5s; }
+  .app:not(.open) { column-gap:0; }
+  .app.open .panel { opacity:1; translate:0 0; visibility:visible; transition-delay:.15s, .1s, 0s; }
+  /* 調べている間は、結果の形をした読み込み表示 */
+  .skel { padding:16px; display:grid; gap:10px; }
+  .skel i { height:22px; border-radius:10px; background:linear-gradient(90deg, #0000000d 30%, #ffffff99 50%, #0000000d 70%) 0 0 / 300% 100%; animation:shimmer 1.2s linear infinite; }
+  .skel i:first-child { height:58px; } .skel i:nth-child(3) { height:70px; } .skel i:nth-child(4) { width:60%; }
+  @keyframes shimmer { to { background-position:-100% 0; } }
+  .panel:has(.result.show) .skel { display:none; }
   .result { display:none; padding:0; overflow:hidden; animation:boing .5s cubic-bezier(.3,1.8,.5,1); }
   .result.show { display:block; }
   /* 判定のヒーロー：レベルごとの色のグラデーション */
@@ -176,16 +185,18 @@
     body { overflow:auto; }
     .app { grid-template-columns:280px 1fr; grid-template-rows:minmax(420px, 64vh) auto; grid-template-areas:"side map" "side panel"; height:auto; }
     .side { align-self:start; }
+    .app.open { grid-template-columns:280px 1fr; }
     .panel { overflow:visible; display:grid; grid-template-columns:1fr 1fr; align-items:start; }
-    .panel .empty { grid-column:1 / -1; }
+    .skel { grid-column:1 / -1; }
   }
   /* スマホ横向き：2列のまま、左の列だけスクロール */
   @media (orientation:landscape) and (max-height:520px) {
     body { overflow:auto; }
-    .app { grid-template-columns:260px 1fr; grid-template-rows:calc(100dvh - 24px) auto; grid-template-areas:"side map" "panel panel"; height:auto; }
+    .app, .app.open { grid-template-columns:260px 1fr; grid-template-rows:calc(100dvh - 24px) auto; grid-template-areas:"side map" "panel panel"; height:auto; }
     .hero, h1 { display:none; }
     .panel { overflow:visible; }
   }
+  @media (max-width:1180px) { .app:not(.open) .panel { display:none; } }
   /* タッチ操作：iPhoneで入力時に拡大されないよう文字を16pxに、押せる範囲は44px以上に */
   @media (pointer:coarse) {
     input { font-size:16px; min-height:44px; }
@@ -196,9 +207,8 @@
 
   @media (max-width:760px) {
     body { overflow:auto; }
-    .app { grid-template-columns:1fr; grid-template-rows:auto; grid-template-areas:"side" "map" "panel"; height:auto; padding:10px; gap:12px; }
+    .app, .app.open { grid-template-columns:1fr; grid-template-rows:auto; grid-template-areas:"side" "map" "panel"; height:auto; padding:10px; gap:12px; }
     .panel { overflow:visible; padding:0; }
-    .panel .empty { display:none; }
     .mapwrap { height:62vh; min-height:420px; }
     .note { font-size:9px; right:12px; }
   }

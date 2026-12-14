@@ -48,11 +48,11 @@
     *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
     .cloud, .wipe { display:none; }
   }
-  .app { display:grid; grid-template-columns:310px 1fr; grid-template-rows:auto 1fr; grid-template-areas:"side map" "list map";
+  .app { display:grid; grid-template-columns:300px 1fr 380px; grid-template-rows:100%; grid-template-areas:"side map panel";
          gap:12px 14px; height:100vh; height:100dvh; padding:12px;
          padding:max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .card { background:var(--card); border:3px solid var(--ink); border-radius:22px; box-shadow:5px 5px 0 var(--ink); }
-  .side { grid-area:side; padding:14px; }
+  .side { grid-area:side; padding:14px; overflow:auto; }
 
   .hero { display:flex; align-items:flex-end; gap:8px; margin-bottom:4px; }
   .hero .chara { animation:idle 1.2s ease-in-out infinite; }
@@ -89,36 +89,65 @@
   .side:has(#addr:not(:placeholder-shown)):has(#st:not(:placeholder-shown)) #btn:not(:disabled) { animation:ready 1.6s ease-in-out infinite; }
   @keyframes ready { 50% { box-shadow:0 5px 0 var(--ink), 0 0 0 6px color-mix(in oklab, var(--pink) 35%, transparent); } }
 
-  .result { display:none; position:absolute; top:12px; right:12px; width:250px; z-index:800; padding:10px; border:3px solid var(--ink); border-radius:18px;
-            text-align:center; background:color-mix(in oklab, var(--card) 78%, transparent); backdrop-filter:blur(10px) saturate(1.3);
-            box-shadow:4px 4px 0 var(--ink); animation:boing .5s cubic-bezier(.3,1.8,.5,1); }
-  .result b { text-wrap:balance; }
-  .result .copy { width:auto; margin-top:6px; padding:3px 12px; font-size:12px; letter-spacing:0; border-width:2px; border-radius:999px;
-                  background:var(--on); color:var(--ink); text-shadow:none; box-shadow:0 3px 0 var(--ink); }
-  .result a.copy { display:inline-block; text-decoration:none; border:2px solid var(--ink); font-weight:800; }
+  /* 右の列：判定結果と候補の比較（地図には重ねない） */
+  .panel { grid-area:panel; display:flex; flex-direction:column; gap:12px; min-height:0; overflow:auto; padding:0 4px 6px 0; }
+  .panel > * { flex-shrink:0; }
+  .panel .empty { margin:auto 0; padding:18px; text-align:center; font-size:13px; font-weight:800; opacity:.55; border:3px dashed var(--ink); border-radius:22px; }
+  .panel:has(.result.show) .empty { display:none; }
+  .result { display:none; padding:0; overflow:hidden; animation:boing .5s cubic-bezier(.3,1.8,.5,1); }
   .result.show { display:block; }
-  .result .rank { display:inline-block; font-size:32px; font-weight:800; -webkit-text-stroke:2px var(--ink); paint-order:stroke fill;
-                  animation:pop .5s cubic-bezier(.3,1.8,.5,1); }
-  .result .stars { font-size:22px; letter-spacing:4px; }
+  /* 判定のヒーロー：レベルごとの色のグラデーション */
+  .hero2 { display:flex; align-items:center; gap:12px; padding:14px 16px 12px; color:var(--ink);
+           background:linear-gradient(135deg, var(--g-a), var(--g-b)); border-bottom:3px solid var(--ink); }
+  .lv0 { --g-a:#fff3b0; --g-b:#ffd84d; } .lv1 { --g-a:#d9ffd0; --g-b:#8be38a; } .lv2 { --g-a:#dff3ff; --g-b:#8fd3ff; } .lv3 { --g-a:#f1f3f2; --g-b:#cfd8d3; }
+  .hero2 .ic { font-size:40px; line-height:1; filter:drop-shadow(2px 3px 0 #0003); animation:pop .5s cubic-bezier(.3,1.8,.5,1); }
+  .result .head2 { display:flex; align-items:center; gap:8px; }
+  .result .rank { font-size:26px; font-weight:800; line-height:1; color:#fff; -webkit-text-stroke:2px var(--ink); paint-order:stroke fill; }
+  .result .stars { font-size:16px; letter-spacing:1px; }
   .result .stars i { font-style:normal; display:inline-block; animation:pop .4s cubic-bezier(.3,1.8,.5,1) both; }
   .result .stars i:nth-child(2) { animation-delay:.15s; } .result .stars i:nth-child(3) { animation-delay:.3s; }
-  .result .sub { font-size:12px; margin-top:3px; }
-  .result .rt { font-size:11px; margin-top:3px; padding:3px 6px; border-radius:8px; background:#0000000d; }
-  #list .rt { display:block; color:#2b6cb0; white-space:normal; overflow:visible; }
-  .lv0 .rank { color:var(--yel); } .lv1 .rank { color:#5be07a; } .lv2 .rank { color:var(--sky); } .lv3 .rank { color:#c8d3cc; }
+  .result .ttl { font-size:20px; font-weight:800; margin-top:4px; line-height:1.3; text-wrap:balance; }
+  .result .sub { font-size:13px; line-height:1.6; padding:10px 16px 0; text-wrap:pretty; }
+  /* 数字のタイル（ベントー風）：知りたい数字を大きく */
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px 16px 0; }
+  .kpi { padding:8px 10px; border:2px solid var(--ink); border-radius:14px; background:var(--cream); animation:pop .4s cubic-bezier(.3,1.8,.5,1) both; }
+  .kpi:nth-child(2) { animation-delay:.06s; } .kpi:nth-child(3) { animation-delay:.12s; } .kpi:nth-child(4) { animation-delay:.18s; }
+  .kpi:last-child:nth-child(odd) { grid-column:1 / -1; }
+  .kpi > span { display:block; font-size:11px; font-weight:800; opacity:.65; }
+  .kpi b { display:block; font-size:28px; font-weight:800; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .kpi b em { font-style:normal; } .kpi b small { font-size:13px; margin-left:2px; }
+  .kpi > small { display:block; font-size:11px; font-weight:800; color:#d64545; }
+  .kpi.good { background:color-mix(in oklab, #5be07a 22%, var(--cream)); } .kpi.good > small { color:#1e9e4a; }
+  .result .rt { margin:10px 16px 0; font-size:13px; padding:8px 10px; border-radius:12px; background:#0000000d; }
+  .result .acts { display:flex; gap:6px; padding:12px 16px 14px; }
+  .result .acts > * { flex:1; text-align:center; white-space:nowrap; padding-inline:6px !important; }
+  .result .copy { width:auto; margin:0; padding:5px 14px; font-size:13px; letter-spacing:0; border-width:2px; border-radius:999px;
+                  background:var(--on); color:var(--ink); text-shadow:none; box-shadow:0 3px 0 var(--ink); }
+  .result a.copy { display:inline-block; text-decoration:none; border:2px solid var(--ink); font-weight:800; }
 
-  ol { grid-area:list; align-self:start; max-height:100%; overflow:auto; list-style:none; padding:10px 10px 5px; }
-  ol:empty { display:none; }
-  li { display:grid; grid-template-columns:24px 1fr auto; gap:8px; align-items:center; padding:3px 8px; margin-bottom:4px;
-       border:2px solid var(--ink); border-radius:14px; background:var(--card); animation:slidein .35s cubic-bezier(.3,1.6,.5,1) both; }
-  li .no { width:24px; height:24px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-weight:800; font-size:12px; color:#fff; text-shadow:1px 1px 0 var(--ink); }
-  li b { font-weight:800; font-size:14px; }
-  li small { display:block; font-size:10px; opacity:.65; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
-  li .km { text-align:right; font-weight:800; font-variant-numeric:tabular-nums; }
-  li .km small { opacity:.7; }
-  li.hit { background:var(--yel); box-shadow:3px 3px 0 var(--ink); transform:rotate(-1deg); }
-  li { transition:translate .15s, box-shadow .15s; }
-  li:hover { translate:0 -2px; box-shadow:2px 3px 0 var(--ink); }
+  /* 候補の比較：横棒グラフ。棒の長さ＝時間、右端に最速との差 */
+  .cmp { padding:12px 14px 10px; }
+  .cmp:empty { display:none; }
+  .cmphd { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  .cmp h2 { font-size:15px; font-weight:800; }
+  .cmp .lg { font-size:11px; font-weight:800; opacity:.7; display:flex; align-items:center; gap:4px; }
+  .cmp .lg i { width:12px; height:8px; border-radius:3px; border:1.5px solid var(--ink); margin-left:6px; }
+  .cmp i.w { background:#7fd45a; } .cmp i.r { background:#7fc4ff; }
+  .bar { display:grid; grid-template-columns:24px 1fr auto; align-items:center; gap:8px; padding:6px 8px; margin-top:6px;
+         border:2px solid var(--ink); border-radius:14px; background:var(--card); animation:slidein .35s var(--d) cubic-bezier(.3,1.6,.5,1) both; }
+  .bar.hit { background:var(--yel); box-shadow:3px 3px 0 var(--ink); }
+  .bar .no { width:24px; height:24px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-weight:800; font-size:12px; color:#fff; text-shadow:1px 1px 0 var(--ink); }
+  .bm { min-width:0; }
+  .bl { display:flex; align-items:baseline; gap:6px; } .bl b { font-size:14px; font-weight:800; white-space:nowrap; }
+  .bl small { font-size:11px; opacity:.65; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .track { display:flex; height:16px; margin-top:3px; border-radius:6px; background:#0000000f; overflow:hidden; transform-origin:left; animation:growx .6s calc(var(--d) + .15s) cubic-bezier(.2,.9,.3,1) both; }
+  .track i { display:flex; align-items:center; justify-content:flex-end; height:100%; border-right:1.5px solid var(--ink); min-width:18px; }
+  .track em { font-style:normal; font-size:10px; font-weight:800; padding-right:3px; }
+  .track .na { font-size:11px; padding-left:6px; opacity:.6; line-height:16px; }
+  @keyframes growx { from { transform:scaleX(0); } }
+  .bv { text-align:right; min-width:62px; font-variant-numeric:tabular-nums; }
+  .bv b { display:block; font-size:20px; font-weight:800; line-height:1; } .bv b small { font-size:11px; }
+  .bv span { font-size:11px; font-weight:800; } .bv .ok { color:#1e9e4a; } .bv .ng { color:#d64545; }
 
   .mapwrap { grid-area:map; position:relative; overflow:hidden; perspective:1100px; perspective-origin:50% 0%; container:map / inline-size;
              background:linear-gradient(var(--sky1), var(--sky2) 40%, #c6f0a8 41%); }
@@ -143,20 +172,19 @@
   .note a { color:inherit; }
 
   /* タブレット：左の列を少し細く */
-  @media (min-width:761px) and (max-width:1024px) {
-    .app { grid-template-columns:270px 1fr; }
+  @media (min-width:761px) and (max-width:1180px) {
+    body { overflow:auto; }
+    .app { grid-template-columns:280px 1fr; grid-template-rows:minmax(420px, 64vh) auto; grid-template-areas:"side map" "side panel"; height:auto; }
+    .side { align-self:start; }
+    .panel { overflow:visible; display:grid; grid-template-columns:1fr 1fr; align-items:start; }
+    .panel .empty { grid-column:1 / -1; }
   }
   /* スマホ横向き：2列のまま、左の列だけスクロール */
   @media (orientation:landscape) and (max-height:520px) {
-    .app { grid-template-columns:260px 1fr; grid-template-areas:"side map" "list map"; }
-    .side { overflow:auto; max-height:calc(100dvh - 24px); }
+    body { overflow:auto; }
+    .app { grid-template-columns:260px 1fr; grid-template-rows:calc(100dvh - 24px) auto; grid-template-areas:"side map" "panel panel"; height:auto; }
     .hero, h1 { display:none; }
-    .result.show { display:flex; align-items:center; gap:10px; left:8px; right:8px; top:8px; width:auto; padding:4px 10px; text-align:left; }
-    .result .rank { font-size:20px; }
-    .result b { white-space:nowrap; }
-    .result .stars { display:none; }
-    .result .sub { font-size:11px; margin:0; }
-    .result .copy { margin:0 0 0 auto; flex:none; }
+    .panel { overflow:visible; }
   }
   /* タッチ操作：iPhoneで入力時に拡大されないよう文字を16pxに、押せる範囲は44px以上に */
   @media (pointer:coarse) {
@@ -168,16 +196,11 @@
 
   @media (max-width:760px) {
     body { overflow:auto; }
-    .app { grid-template-columns:1fr; grid-template-rows:auto; grid-template-areas:"side" "map" "list"; height:auto; padding:10px; gap:12px; }
+    .app { grid-template-columns:1fr; grid-template-rows:auto; grid-template-areas:"side" "map" "panel"; height:auto; padding:10px; gap:12px; }
+    .panel { overflow:visible; padding:0; }
+    .panel .empty { display:none; }
     .mapwrap { height:62vh; min-height:420px; }
-    ol { max-height:none; }
     .note { font-size:9px; right:12px; }
-  }
-  /* 結果カードは地図の幅に合わせて小さくする（コンテナクエリ） */
-  @container map (max-width:560px) {
-    .result { width:190px; top:8px; right:8px; padding:6px; }
-    .result .rank { font-size:24px; }
-    .result .stars { font-size:16px; }
   }
 
   #hud { position:absolute; inset:0; z-index:600; pointer-events:none; }

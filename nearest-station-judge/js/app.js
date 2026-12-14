@@ -15,7 +15,6 @@
   let mode = 'train';
   const SFX = () => mode === 'bus' ? '' : '駅', WORD = () => mode === 'bus' ? 'バス停' : '駅';
   const fmt = km => km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(2) + 'km';
-  const rtTxt = (x, to) => x.route ? `🚃${to}まで約${x.route.min}分${x.route.xfer ? '（' + x.route.at + '乗換）' : '（乗換なし）'}・計${x.min + x.route.min}分` : '🚃ルート不明';
   const walkTxt = x => '🚶' + (x.est ? '約' : '') + x.min + '分';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -30,6 +29,13 @@
     if (t.showPopover) { if (!t.matches(':popover-open')) t.showPopover(); clearTimeout(t._h); t._h = setTimeout(() => t.hidePopover(), 1600); }
   }
 
+  function countUp(root) {   // 数字を0から数え上げる（動きを控える設定では即表示）
+    if (reduce) return;
+    root.querySelectorAll('[data-n]').forEach(el => {
+      const n = +el.dataset.n, dp = n % 1 ? 2 : 0, t0 = performance.now();
+      (function f(t) { const k = Math.min(1, (t - t0) / 700); el.textContent = (n * (1 - (1 - k) ** 3)).toFixed(dp); if (k < 1) requestAnimationFrame(f); })(t0);
+    });
+  }
   // オリジナルのドット絵キャラ（12×16）
   const PAL = { h:'#ffcf3f', H:'#f0a92b', b:'#2d3a8c', s:'#ffe0c7', e:'#3b2a4a', w:'#fff', p:'#ff9db5',
                 m:'#e8577a', c:'#ff6fa5', d:'#e04f8a', j:'#4fd1b5', o:'#fff' };
@@ -303,13 +309,10 @@
     hideSug(); $('btn').disabled = true; $('btn').textContent = 'しらべ中…';
     fast = reduce; speed = lastKey === mode + '|' + a ? .5 : 1; lastKey = mode + '|' + a;
     $('hero').classList.add('busy'); say('しらべてくるね！');
-    $('fx').innerHTML = ''; $('hud').innerHTML = ''; $('list').innerHTML = ''; $('result').className = 'result';
+    $('fx').innerHTML = ''; $('hud').innerHTML = ''; $('list').innerHTML = ''; $('result').className = 'card result';
     stand([C, C], `<div class="solid" style="position:absolute;left:-38px;top:-70px;width:76px;height:70px"></div>${HOUSE}<div class="hc">${chara(3)}</div>`);
     busStop();
     const land = matchMedia('(orientation:landscape) and (max-height:520px)').matches;   // スマホ横向きは結果カードが上部の帯になる
-    const rtH = mode === 'train' && $('to').value.trim() ? 50 : 0;
-    const cw = land ? $('hud').clientWidth : $('wrap').clientWidth < 560 ? 210 : 270, ch = (land ? 60 : $('wrap').clientWidth < 560 ? 170 : 215) + rtH;   // 右上の結果カードの場所はラベルも避ける
-    $('hud').insertAdjacentHTML('beforeend', `<div class="hp" data-sc="1" style="left:${$('hud').clientWidth - cw}px;top:0"><div class="solid" style="position:absolute;width:${cw}px;height:${ch}px"></div></div>`);
     $('radar').hidden = false;                       // 待っている間はレーダーが回る
     if (matchMedia('(max-width:760px)').matches) $('wrap').scrollIntoView({ behavior:'smooth', block:'start' });   // スマホは地図までスクロール
     try {
@@ -393,14 +396,19 @@
     }
     $('skip').hidden = true;
 
-    all.forEach((x, i) => {
-      const hit = isHit(x), diff = x.km - best;
-      $('list').insertAdjacentHTML('beforeend',
-        `<li class="${hit ? 'hit' : ''}" style="animation-delay:${i * .06}s">
-           <span class="no" style="background:${x.outside ? COLORS[5] : COLORS[i % 5]}">${x.outside ? '?' : i + 1}</span>
-           <span><b>${esc(x.name + SFX())}</b><small>${esc(x.lines.join('・'))}</small>${to ? `<small class="rt">${rtTxt(x, to)}</small>` : ''}</span>
-           <span class="km">${walkTxt(x)}<small>${fmt(x.km)} ${diff > 0.005 ? '(+' + fmt(diff) + ')' : 'さいたん！'}</small></span></li>`);
-    });
+    // 候補の比較：横棒グラフ（徒歩＋電車）。速い順に並べ、差を右端に出す
+    const tot = x => to ? (x.route ? x.min + x.route.min : null) : x.min, b0 = all[0];
+    const rows = all.map((x, i) => ({ x, i, t:tot(x) })).sort((p, q) => (p.t ?? 1e9) - (q.t ?? 1e9));
+    const fastT = rows[0].t, maxT = Math.max(...rows.map(r => r.t || 0)) || 1;
+    $('list').innerHTML = `<div class="cmphd"><h2>候補の比較</h2><span class="lg"><i class="w"></i>徒歩${to ? '<i class="r"></i>電車（目安）' : ''}</span></div>` +
+      rows.map(({ x, i, t }, k) => {
+        const hit = isHit(x), d = t == null ? null : t - fastT;
+        return `<div class="bar ${hit ? 'hit' : ''}" style="--d:${k * .07}s">
+          <span class="no" style="background:${x.outside ? COLORS[5] : COLORS[i % 5]}">${hit ? '★' : x.outside ? '?' : i + 1}</span>
+          <div class="bm"><div class="bl"><b>${esc(x.name + SFX())}</b><small>${to && x.route ? (x.route.xfer ? esc(x.route.at) + '乗換' : '乗換なし') + '・' : ''}${fmt(x.km)}</small></div>
+            <div class="track">${t == null ? '<small class="na">ルート不明</small>' : `<i class="w" style="width:${x.min / maxT * 100}%"><em>${x.min}</em></i>${to ? `<i class="r" style="width:${x.route.min / maxT * 100}%"><em>${x.route.min}</em></i>` : ''}`}</div></div>
+          <div class="bv">${t == null ? '—' : `<b>${t}<small>分</small></b><span class="${d <= (to ? CONFIG.ROUTE_TH.best : 0) ? 'ok' : 'ng'}">${d <= (to ? CONFIG.ROUTE_TH.best : 0) ? (k === 0 ? (to ? '👑 最速' : '👑 最寄り') : 'ほぼ最速') : '+' + d + '分'}</span>`}</div></div>`;
+      }).join('');
 
     let lv, title, sub, route = '', why = '';
     const W = '最寄' + WORD(), th = TH[mode];
@@ -420,12 +428,23 @@
     const RANK = [['PERFECT!', 3, `やったね！ほんものの${W}！`], ['GREAT!', 2, `ほぼ${W}！セーフ！`],
                   ['GOOD', 1, 'うーん、まぁ許す！'], ['MISS…', 0, `それは${W}じゃないかも…`]][lv];
     const stars = [0, 1, 2].map(n => `<i>${n < RANK[1] ? '⭐' : '☆'}</i>`).join('');
-    const b0 = all[0];
     lastText = `【最寄${WORD()}ジャッジ】${addr}\n主張：` + (target ? `${target.name + SFX()}（${walkTxt(target)}・${fmt(target.km)}）→ ${title}` : `${claimed} → ${title}`)
       + `\n最短：${b0.name + SFX()}（${walkTxt(b0)}・${fmt(b0.km)}）` + (route ? `\n到着駅：${route}（所要時間は目安）` : '');
-    $('result').innerHTML = `<div class="rank">${RANK[0]}</div><div class="stars">${stars}</div>
-      <div><b>${esc(title)}</b></div><div class="sub">${esc(sub)}</div>${route ? `<div class="rt">🚃 ${esc(route)}<br><small>※所要時間は目安</small></div>` : ''}<button class="copy" onclick="copyResult()">📋 結果をコピー</button>${to && target ? ` <a class="copy" href="https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(target.name)}&to=${encodeURIComponent(to)}" target="_blank" rel="noopener">🚃 乗換案内</a>` : ''}`;
-    $('result').className = 'result show lv' + lv;
+    const ICON = ['🏆', '👍', '🙆', '🤔'][lv], rankOf = target ? rows.findIndex(r => isHit(r.x)) + 1 : 0;
+    const kpi = (lab, n, u, sub, good) => `<div class="kpi ${good ? 'good' : ''}"><span>${lab}</span><b><em data-n="${n}">${n}</em><small>${u}</small></b><small>${sub}</small></div>`;
+    $('result').innerHTML = `<div class="hero2"><div class="ic">${ICON}</div><div><div class="head2"><span class="rank">${RANK[0]}</span><span class="stars">${stars}</span></div>
+        <div class="ttl">${esc(title)}</div></div></div>
+      <div class="sub">${esc(sub)}</div>
+      ${target ? `<div class="kpis">
+        ${kpi('徒歩', target.min, '分', target.min <= b0.min ? '最短' : '最短より+' + (target.min - b0.min) + '分', target.min <= b0.min)}
+        ${kpi('距離', target.km < 1 ? Math.round(target.km * 1000) : +target.km.toFixed(2), target.km < 1 ? 'm' : 'km', target.km - best <= 0.005 ? '最短' : '+' + fmt(target.km - best), target.km - best <= 0.005)}
+        ${to && target.route ? kpi(esc(to) + '駅まで', tot(target), '分', tot(target) - fastT <= CONFIG.ROUTE_TH.best ? '最速（目安）' : '最速より+' + (tot(target) - fastT) + '分', tot(target) - fastT <= CONFIG.ROUTE_TH.best) : ''}
+        ${kpi(to && target.route ? '速さの順位' : '近さの順位', rankOf, '位', all.length + 'つの中で', rankOf === 1)}
+      </div>` : ''}
+      ${route && !target.route ? `<div class="rt">🚃 ${esc(route)}</div>` : ''}
+      <div class="acts"><button class="copy" onclick="copyResult()">📋 結果をコピー</button>${to && target ? `<a class="copy" href="https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(target.name)}&to=${encodeURIComponent(to)}" target="_blank" rel="noopener">🚃 乗換案内</a>` : ''}</div>`;
+    countUp($('result'));
+    $('result').className = 'card result show lv' + lv;
     say(why || RANK[2]);
     if (lv <= 1) confetti();
   }

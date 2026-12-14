@@ -35,7 +35,7 @@
       history.replaceState(null, '', url);
       toast('🔗 共有リンクをコピーしました！');
     };
-    r.querySelector('.copy').after(' ', b);
+    r.querySelector('.copy').after(b);
   }).observe($('result'), { attributes: true, attributeFilter: ['class'] });
 
   // URLに住所と駅名が入っていたら、そのまま判定する（例：?addr=東京都千代田区丸の内1-9-1&st=大手町&mode=bus）

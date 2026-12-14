@@ -32,7 +32,6 @@
     <input id="to" class="train-only" placeholder="渋谷　※入れると所要時間でも判定" autocomplete="off">
     <button id="btn" onclick="run()">ジャッジ！</button>
   </div>
-  <ol id="list" class="card"></ol>
   <div class="card mapwrap" id="wrap">
     <div class="plane" id="plane">
       <svg id="deco" width="1400" height="1400"></svg>
@@ -41,9 +40,13 @@
       <svg id="fx" width="1400" height="1400"></svg>
     </div>
     <div id="hud"></div>
-    <div class="result" id="result"></div>
     <div class="note">※ 地図はイメージです（方角は実際どおり・距離は徒歩ルート）｜<span class="train-only">駅：<a href="https://express.heartrails.com/" target="_blank" rel="noopener">HeartRails Express</a></span><span class="bus-only">バス停：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors（Photon）</span>／住所：<a href="https://msearch.gsi.go.jp/" target="_blank" rel="noopener">国土地理院</a>／ルート：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>（OSRM）</div>
     <div class="skip" id="skip" hidden>⏩ 地図をクリックでスキップ</div>
+  </div>
+  <div class="panel">
+    <div class="card result" id="result"></div>
+    <div class="card cmp" id="list"></div>
+    <p class="empty">ジャッジすると、ここに<b>結果</b>と<b>候補の比較</b>が出ます</p>
   </div>
 </div>
 <script src="js/api.js"></script>

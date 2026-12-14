@@ -26,8 +26,8 @@
     save([item, ...load().filter(h => h.addr !== item.addr || h.st !== item.st || h.mode !== item.mode)].slice(0, 8));
     renderHistory();
     const b = document.createElement('button');
-    b.className = 'copy share';
-    b.textContent = '🔗 共有リンク';
+    b.className = 'copy share b-share';
+    b.innerHTML = '<i>🔗</i>共有リンク';
     b.onclick = async () => {
       const url = shareUrl();
       try { await navigator.clipboard.writeText(url); }

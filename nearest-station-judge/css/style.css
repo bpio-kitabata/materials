@@ -128,11 +128,18 @@
   .kpi > small { display:block; font-size:11px; font-weight:800; color:#d64545; }
   .kpi.good { background:color-mix(in oklab, #5be07a 22%, var(--cream)); } .kpi.good > small { color:#1e9e4a; }
   .result .rt { margin:10px 16px 0; font-size:13px; padding:8px 10px; border-radius:12px; background:#0000000d; }
+  /* 操作ボタン：アイコン付きのバッジ */
   .result .acts { display:flex; gap:6px; padding:12px 16px 14px; }
-  .result .acts > * { flex:1; text-align:center; white-space:nowrap; padding-inline:6px !important; }
-  .result .copy { width:auto; margin:0; padding:5px 14px; font-size:13px; letter-spacing:0; border-width:2px; border-radius:999px;
-                  background:var(--on); color:var(--ink); text-shadow:none; box-shadow:0 3px 0 var(--ink); }
-  .result a.copy { display:inline-block; text-decoration:none; border:2px solid var(--ink); font-weight:800; }
+  .result .copy { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:5px; width:auto; margin:0; padding:4px 10px 4px 4px;
+                  font-size:12px; font-weight:800; letter-spacing:0; color:var(--ink); text-shadow:none; text-decoration:none; white-space:nowrap;
+                  background:linear-gradient(#fff, color-mix(in oklab, var(--c) 18%, #fff)); border:2px solid var(--ink); border-radius:999px;
+                  box-shadow:0 2px 0 var(--ink); transition:translate .12s, box-shadow .12s; }
+  .result .copy i { font-style:normal; display:grid; place-items:center; width:24px; height:24px; flex:none; font-size:13px;
+                    border-radius:50%; background:var(--c); border:2px solid var(--ink); }
+  .result .copy:hover { translate:0 -2px; box-shadow:0 4px 0 var(--ink); filter:none; }
+  .result .copy:active { translate:0 1px; box-shadow:0 1px 0 var(--ink); transform:none; }
+  .result .copy .ext { font-size:11px; opacity:.6; margin-left:-2px; }
+  .b-copy { --c:#ffd84d; } .b-share { --c:#8fd3ff; } .b-rt { --c:#ff9db5; }
 
   /* 候補の比較：横棒グラフ。棒の長さ＝時間、右端に最速との差 */
   .cmp { padding:12px 14px 10px; }

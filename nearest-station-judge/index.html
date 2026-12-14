@@ -28,6 +28,8 @@
     <div class="chip" id="chip"></div>
     <label id="stLabel">🚃 わたしの最寄駅</label>
     <div class="stwrap"><input id="st" placeholder="大手町" autocomplete="off"><div class="sug" id="sug" hidden></div></div>
+    <label class="train-only">🏁 到着駅（任意）</label>
+    <input id="to" class="train-only" placeholder="渋谷　※入れると所要時間でも判定" autocomplete="off">
     <button id="btn" onclick="run()">ジャッジ！</button>
   </div>
   <ol id="list" class="card"></ol>

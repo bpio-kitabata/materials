@@ -95,6 +95,7 @@
   .result b { text-wrap:balance; }
   .result .copy { width:auto; margin-top:6px; padding:3px 12px; font-size:12px; letter-spacing:0; border-width:2px; border-radius:999px;
                   background:var(--on); color:var(--ink); text-shadow:none; box-shadow:0 3px 0 var(--ink); }
+  .result a.copy { display:inline-block; text-decoration:none; border:2px solid var(--ink); font-weight:800; }
   .result.show { display:block; }
   .result .rank { display:inline-block; font-size:32px; font-weight:800; -webkit-text-stroke:2px var(--ink); paint-order:stroke fill;
                   animation:pop .5s cubic-bezier(.3,1.8,.5,1); }
@@ -102,6 +103,8 @@
   .result .stars i { font-style:normal; display:inline-block; animation:pop .4s cubic-bezier(.3,1.8,.5,1) both; }
   .result .stars i:nth-child(2) { animation-delay:.15s; } .result .stars i:nth-child(3) { animation-delay:.3s; }
   .result .sub { font-size:12px; margin-top:3px; }
+  .result .rt { font-size:11px; margin-top:3px; padding:3px 6px; border-radius:8px; background:#0000000d; }
+  #list .rt { display:block; color:#2b6cb0; white-space:normal; overflow:visible; }
   .lv0 .rank { color:var(--yel); } .lv1 .rank { color:#5be07a; } .lv2 .rank { color:var(--sky); } .lv3 .rank { color:#c8d3cc; }
 
   ol { grid-area:list; align-self:start; max-height:100%; overflow:auto; list-style:none; padding:10px 10px 5px; }
@@ -135,7 +138,7 @@
              opacity:0; animation:radar 1.6s ease-out infinite; }
   .radar i:nth-child(2) { animation-delay:.53s; } .radar i:nth-child(3) { animation-delay:1.06s; }
   .note { position:absolute; left:12px; bottom:8px; z-index:700; font-size:10px; font-weight:800; background:#fffc; border-radius:8px; padding:1px 8px; }
-  .note .bus-only, body.bus .note .train-only { display:none; }
+  .note .bus-only, body.bus .train-only { display:none; }
   body.bus .note .bus-only { display:inline; }
   .note a { color:inherit; }
 

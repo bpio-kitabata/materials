@@ -7,12 +7,15 @@
     WALK_M_PER_MIN: 80,             // 推定時の歩く速さ（m/分）
     BUS_RADII_KM: [1, 2, 3],        // バス停を探す半径（5件見つかるまで広げる）
     PHOTON: 'https://photon.komoot.io/',
+    TRAIN_KMH: 45, STOP_MIN: 0.5, XFER_MIN: 5,   // 到着駅までの目安：走る速さ・1駅の停車・乗換1回の時間（分）
+    ROUTE_TH: { best:1, near:3, ok:6 },          // 合計時間の判定（最速との差 分）
   };
   const INK = '#1f3b2c', PINK = '#ff5fa2', COLORS = ['#ff8a3d', '#4cc3ff', '#b97cff', '#ff5f7e', '#20c997', '#9aa5a0'];
   const C = 700, TH = CONFIG.TH;
   let mode = 'train';
   const SFX = () => mode === 'bus' ? '' : '駅', WORD = () => mode === 'bus' ? 'バス停' : '駅';
   const fmt = km => km < 1 ? Math.round(km * 1000) + 'm' : km.toFixed(2) + 'km';
+  const rtTxt = (x, to) => x.route ? `🚃${to}まで約${x.route.min}分${x.route.xfer ? '（' + x.route.at + '乗換）' : '（乗換なし）'}・計${x.min + x.route.min}分` : '🚃ルート不明';
   const walkTxt = x => '🚶' + (x.est ? '約' : '') + x.min + '分';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -226,6 +229,7 @@
   $('addr').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(prefetch, 700); });
   $('addr').addEventListener('change', prefetch);
   $('addr').addEventListener('keydown', e => e.key === 'Enter' && !e.isComposing && run());
+  $('to').addEventListener('keydown', e => e.key === 'Enter' && !e.isComposing && run());
 
   // ---- 入力中の候補（近くの駅／バス停から、近い順に最大6件） ----
   let sugIdx = -1;
@@ -303,7 +307,8 @@
     stand([C, C], `<div class="solid" style="position:absolute;left:-38px;top:-70px;width:76px;height:70px"></div>${HOUSE}<div class="hc">${chara(3)}</div>`);
     busStop();
     const land = matchMedia('(orientation:landscape) and (max-height:520px)').matches;   // スマホ横向きは結果カードが上部の帯になる
-    const cw = land ? $('hud').clientWidth : $('wrap').clientWidth < 560 ? 210 : 270, ch = land ? 60 : $('wrap').clientWidth < 560 ? 170 : 215;   // 右上の結果カードの場所はラベルも避ける
+    const rtH = mode === 'train' && $('to').value.trim() ? 50 : 0;
+    const cw = land ? $('hud').clientWidth : $('wrap').clientWidth < 560 ? 210 : 270, ch = (land ? 60 : $('wrap').clientWidth < 560 ? 170 : 215) + rtH;   // 右上の結果カードの場所はラベルも避ける
     $('hud').insertAdjacentHTML('beforeend', `<div class="hp" data-sc="1" style="left:${$('hud').clientWidth - cw}px;top:0"><div class="solid" style="position:absolute;width:${cw}px;height:${ch}px"></div></div>`);
     $('radar').hidden = false;                       // 待っている間はレーダーが回る
     if (matchMedia('(max-width:760px)').matches) $('wrap').scrollIntoView({ behavior:'smooth', block:'start' });   // スマホは地図までスクロール
@@ -319,8 +324,13 @@
         if (target && (target.est || target.min == null)) target = (await call('walkList', d.home, [{ ...target, km:target.line != null ? target.line : target.km }]))[0];
         if (target) { target.outside = true; all.push(target); }
       }
+      const to = mode === 'train' ? norm($('to').value) : '';
+      if (to) {   // 到着駅が入っていれば、各駅からの所要時間（目安）も出す
+        say(to + '駅までのルートを計算中…');
+        await Promise.all([...all, target].filter(Boolean).map(async x => { x.route = await call('route', x, to).catch(() => null); }));
+      }
       $('radar').hidden = true;
-      await render(d.home, all, target, a, s);
+      await render(d.home, all, target, a, s, to);
     } catch (e) { $('radar').hidden = true; say('あれれ… ' + (e.message || e)); }
     done();
   }
@@ -361,7 +371,7 @@
     }
   }
 
-  async function render(home, all, target, addr, claimed) {
+  async function render(home, all, target, addr, claimed, to) {
     const best = all.filter(x => !x.outside)[0].km, isHit = x => target && x.name === target.name;
     layout(home, all);
     say(WORD() + 'をさがすよ〜！');
@@ -388,11 +398,11 @@
       $('list').insertAdjacentHTML('beforeend',
         `<li class="${hit ? 'hit' : ''}" style="animation-delay:${i * .06}s">
            <span class="no" style="background:${x.outside ? COLORS[5] : COLORS[i % 5]}">${x.outside ? '?' : i + 1}</span>
-           <span><b>${esc(x.name + SFX())}</b><small>${esc(x.lines.join('・'))}</small></span>
+           <span><b>${esc(x.name + SFX())}</b><small>${esc(x.lines.join('・'))}</small>${to ? `<small class="rt">${rtTxt(x, to)}</small>` : ''}</span>
            <span class="km">${walkTxt(x)}<small>${fmt(x.km)} ${diff > 0.005 ? '(+' + fmt(diff) + ')' : 'さいたん！'}</small></span></li>`);
     });
 
-    let lv, title, sub;
+    let lv, title, sub, route = '', why = '';
     const W = '最寄' + WORD(), th = TH[mode];
     if (!target) { lv = 3; title = 'その' + WORD() + 'が見つかりません'; sub = WORD() + '名を確認してね'; }
     else {
@@ -400,16 +410,22 @@
       const dmin = target.min - b0.min;
       sub = diff <= 0.005 ? '候補の中で最短です（' + walkTxt(target) + '）' : `最短の${b0.name + SFX()}より ${fmt(diff)}${dmin > 0 ? `（徒歩+${dmin}分）` : ''} 遠い`;
       [lv, title] = diff <= 0.005 ? [0, '正真正銘の' + W] : diff <= th.near ? [1, 'ほぼ' + W + '（誤差の範囲）'] : diff <= th.ok ? [2, 'まぁ許せる'] : [3, W + 'とは言えない'];
+      if (to && target.route) {   // 到着駅までの合計（徒歩＋電車）で、より速いなら「合理的」に引き上げる
+        const tot = x => x.min + x.route.min, quick = [...all, target].filter(x => x.route).sort((p, q) => tot(p) - tot(q))[0], dT = tot(target) - tot(quick), rt = CONFIG.ROUTE_TH;
+        const lr = dT <= rt.best ? 0 : dT <= rt.near ? 1 : dT <= rt.ok ? 2 : 3;
+        route = dT <= rt.best ? `${to}駅まで合計約${tot(target)}分で最速` : `${to}駅まで合計約${tot(target)}分（最速の${quick.name}駅より+${dT}分）`;
+        if (lr < lv) [lv, title, why] = [lr, lr === 0 ? '最寄りではないけど合理的！' : 'ルートを考えるとアリ', 'ルートで考えると合理的！'];
+      } else if (to) route = `${to}駅までのルートは計算できませんでした（乗換2回以上かも）`;
     }
     const RANK = [['PERFECT!', 3, `やったね！ほんものの${W}！`], ['GREAT!', 2, `ほぼ${W}！セーフ！`],
                   ['GOOD', 1, 'うーん、まぁ許す！'], ['MISS…', 0, `それは${W}じゃないかも…`]][lv];
     const stars = [0, 1, 2].map(n => `<i>${n < RANK[1] ? '⭐' : '☆'}</i>`).join('');
     const b0 = all[0];
     lastText = `【最寄${WORD()}ジャッジ】${addr}\n主張：` + (target ? `${target.name + SFX()}（${walkTxt(target)}・${fmt(target.km)}）→ ${title}` : `${claimed} → ${title}`)
-      + `\n最短：${b0.name + SFX()}（${walkTxt(b0)}・${fmt(b0.km)}）`;
+      + `\n最短：${b0.name + SFX()}（${walkTxt(b0)}・${fmt(b0.km)}）` + (route ? `\n到着駅：${route}（所要時間は目安）` : '');
     $('result').innerHTML = `<div class="rank">${RANK[0]}</div><div class="stars">${stars}</div>
-      <div><b>${esc(title)}</b></div><div class="sub">${esc(sub)}</div><button class="copy" onclick="copyResult()">📋 結果をコピー</button>`;
+      <div><b>${esc(title)}</b></div><div class="sub">${esc(sub)}</div>${route ? `<div class="rt">🚃 ${esc(route)}<br><small>※所要時間は目安</small></div>` : ''}<button class="copy" onclick="copyResult()">📋 結果をコピー</button>${to && target ? ` <a class="copy" href="https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(target.name)}&to=${encodeURIComponent(to)}" target="_blank" rel="noopener">🚃 乗換案内</a>` : ''}`;
     $('result').className = 'result show lv' + lv;
-    say(RANK[2]);
+    say(why || RANK[2]);
     if (lv <= 1) confetti();
   }

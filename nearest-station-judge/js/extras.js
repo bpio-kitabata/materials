@@ -14,7 +14,7 @@
 
   const shareUrl = () => {
     const q = new URLSearchParams({ addr: $('addr').value.trim(), st: $('st').value.trim() });
-    if (mode === 'bus') q.set('mode', 'bus');
+    if (mode === 'bus') q.set('mode', 'bus'); else if ($('to').value.trim()) q.set('to', $('to').value.trim());
     return location.origin + location.pathname + '?' + q;
   };
 
@@ -44,6 +44,7 @@
   setTimeout(() => {   // モード切り替えの演出（入力欄をリセットする）が終わってから値を入れる
     if (q.get('addr')) { $('addr').value = q.get('addr'); prefetch(); }
     if (q.get('st')) $('st').value = q.get('st');
+    if (q.get('to')) $('to').value = q.get('to');
     if (q.get('addr') && q.get('st')) setTimeout(run, reduce ? 0 : 500);
   }, bus && !reduce ? 650 : 0);
 })();

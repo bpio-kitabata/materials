@@ -79,5 +79,41 @@
     return t;
   }
 
-  window.WEB_API = { nearby, station, walkList };
+  // ---- 到着駅までの所要時間（目安）：路線の駅の並びと位置から、乗車距離÷速さ＋停車時間＋乗換1回までで見積もる ----
+  const lineSt = line => once('ln|' + line, async () => stations(await getJSON(API.STATION + 'line=' + encodeURIComponent(line))));
+  const byName = name => once('nm|' + name, async () => stations(await getJSON(API.STATION + 'name=' + encodeURIComponent(name))));
+  const pt = s => ({ lat: +s.y, lng: +s.x });
+  function ride(list, a, b) {   // 同じ路線の2駅間の乗車時間（分）。環状線は短い向きを使う
+    const i = list.findIndex(s => s.name === a), j = list.findIndex(s => s.name === b);
+    if (i < 0 || j < 0) return null;
+    const seg = (lo, hi) => { let d = 0; for (let k = lo; k < hi; k++) d += km(pt(list[k]), pt(list[k + 1])); return { d, n: hi - lo }; };
+    let r = seg(Math.min(i, j), Math.max(i, j));
+    if (list.length > 2 && list[0].prev === list[list.length - 1].name) {
+      const all = seg(0, list.length - 1).d + km(pt(list[list.length - 1]), pt(list[0]));
+      if (all - r.d < r.d) r = { d: all - r.d, n: list.length - r.n };
+    }
+    return r.d / CONFIG.TRAIN_KMH * 60 + r.n * CONFIG.STOP_MIN;
+  }
+  async function route(from, to) {
+    if (from.name === to) return { min: 0, xfer: 0, via: [] };
+    const [all, self] = await Promise.all([byName(to), byName(from.name)]), dest = all.filter(s => km(from, pt(s)) < 100);   // 同名の遠い駅（他県）は除く
+    if (!dest.length) return null;
+    const fL = [...new Set([...from.lines, ...self.filter(s => km(from, pt(s)) < 1).map(s => s.line)])], dL = [...new Set(dest.map(s => s.line))];
+    const L = {};
+    await Promise.all([...new Set([...fL, ...dL])].map(async l => { L[l] = await lineSt(l).catch(() => []); }));
+    let best = null;
+    const put = r => { if (!best || r.min < best.min) best = r; };
+    for (const a of fL) for (const b of dL) {
+      if (a === b) { const m = ride(L[a], from.name, to); if (m != null) put({ min: m, xfer: 0, via: [a] }); continue; }
+      const names = new Set(L[b].map(s => s.name));
+      for (const t of L[a]) {
+        if (!names.has(t.name) || t.name === from.name) continue;
+        const m1 = ride(L[a], from.name, t.name), m2 = ride(L[b], t.name, to);
+        if (m1 != null && m2 != null) put({ min: m1 + m2 + CONFIG.XFER_MIN, xfer: 1, via: [a, b], at: t.name });
+      }
+    }
+    return best && { ...best, min: Math.max(1, Math.round(best.min)) };
+  }
+
+  window.WEB_API = { nearby, station, walkList, route };
 })();

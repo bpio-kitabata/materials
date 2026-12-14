@@ -54,9 +54,9 @@
   const keys = new Set();
   let raf = 0, last = 0, wx = 0, wy = 0, met = '';
   document.addEventListener('keydown', e => {
-    if (!e.key.startsWith('Arrow') || e.target.closest('input, textarea, select')) return;
+    if (!e.key.startsWith('Arrow') || e.target.closest?.('input, textarea, select')) return;
     e.preventDefault(); keys.add(e.key);
-    if (!raf) raf = requestAnimationFrame(step);
+    if (!raf) step(performance.now());   // 押した瞬間に1歩（短く押しただけでも動く）
   });
   document.addEventListener('keyup', e => keys.delete(e.key));
   addEventListener('blur', () => keys.clear());
@@ -64,7 +64,7 @@
     const c = $('hud').querySelector('.hc');
     if (!c || !keys.size) { raf = 0; last = 0; if (c) c.classList.remove('walking'); return; }
     if (!c.dataset.w) { c.dataset.w = 1; wx = wy = 0; met = ''; say('おさんぽ中♪'); }   // 再ジャッジで家が置き直されたら最初から
-    const dt = last ? Math.min(50, t - last) : 16, v = .16 * dt; last = t;
+    const dt = last ? Math.min(50, t - last) : 50, v = .16 * dt; last = t;
     const dx = (keys.has('ArrowRight') - keys.has('ArrowLeft')) * v, dy = (keys.has('ArrowDown') - keys.has('ArrowUp')) * v;
     c.style.translate = `${wx + dx}px ${wy + dy}px`;
     const r = c.getBoundingClientRect(), h = $('hud').getBoundingClientRect();
